@@ -1,5 +1,5 @@
 import {imageDimensions,cropLayout} from './export-settings.js';
-import {WorldMap} from './map.js';
+import {WorldMap} from './map.js?v=r32';
 // Re-render vectors at the requested device scale. Never enlarge a screen capture.
 export async function exportMapImage(map,{width=3840,aspect='current',format='png',transparent=false,view=map.view,projection=map.kind,fitWorld=false,height:requestedHeight=2160,crop=null,labelMode='auto',labelIds=[],labelScale=1}={}){
  if(map.countryScope){projection='national';if(view==='reference')throw Error('本国地图请选择政区、地形或夜景模式');}
@@ -24,7 +24,7 @@ export async function exportMapImage(map,{width=3840,aspect='current',format='pn
  if(view==='standard'&&!render.contextData){render.contextData=await fetch('data/map-context.geojson').then(r=>r.json());render.rebuildContext();}
  if(view==='reference'&&projection!=='robinson')throw Error('原图对照只能导出 Robinson 平面；其他地图均支持地球仪');
  if(needDem&&map.dem&&view!=='reference'){
-  const worker=new Worker('terrain-worker.js');
+  const worker=new Worker('terrain-worker.js?v=r32');
   try{
    let texture;
    if(view==='nightlights'){

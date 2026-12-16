@@ -1,0 +1,13 @@
+// Worker-only loader: bounded memory + persistent, bounded CacheStorage; no project data stored here.
+const detailStore=new AtlasDetailTiles.TileStore(64),detailPending=new Map(),detailFailures=new Map();
+let detailQueue=[],detailActive=0,detailNotify;
+const DETAIL_BASE='https://s3.amazonaws.com/elevation-tiles-prod/terrarium/';
+async function readDetailTile(tile){const key=`${tile.z}/${tile.x}/${tile.y}`,url=DETAIL_BASE+key+'.png';let cache,response;
+ try{cache=await caches.open('atlas-terrain-mapzen-v1');response=await cache.match(url);}catch{}
+ if(!response){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);try{if(self.ATLAS_BUNDLED_TILES?.includes(key)){try{response=await fetch('data/detail-tiles/'+key.replaceAll('/','-')+'.png',{signal:controller.signal});if(!response.ok)response=null;}catch{response=null;}}if(!response)response=await fetch(url,{signal:controller.signal,mode:'cors',credentials:'omit'});if(!response.ok)throw Error('Terrain tile '+response.status);}finally{clearTimeout(timer);}}
+ const cacheCopy=response.clone();const bitmap=await createImageBitmap(await response.blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'});if(bitmap.width!==256||bitmap.height!==256){bitmap.close();throw Error('Invalid terrain tile');}
+ const canvas=new OffscreenCanvas(256,256),ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0);bitmap.close();const values=AtlasDetailTiles.decode(ctx.getImageData(0,0,256,256).data);detailStore.set(key,values);
+ if(cache)try{await cache.put(url,cacheCopy);const keys=await cache.keys();await Promise.all(keys.slice(0,Math.max(0,keys.length-128)).map(k=>cache.delete(k)));}catch{}
+}
+function pumpDetails(){while(detailActive<4&&detailQueue.length){const tile=detailQueue.shift(),key=`${tile.z}/${tile.x}/${tile.y}`;detailActive++;readDetailTile(tile).catch(()=>detailFailures.set(key,Date.now())).finally(()=>{detailActive--;detailPending.delete(key);clearTimeout(detailNotify);detailNotify=setTimeout(()=>postMessage({type:'tiles-ready',revision:detailStore.revision,count:detailStore.tiles.size}),180);pumpDetails();});}}
+function requestDetails(tiles){const wanted=new Set(tiles.map(t=>`${t.z}/${t.x}/${t.y}`));detailQueue=detailQueue.filter(t=>{const k=`${t.z}/${t.x}/${t.y}`;if(wanted.has(k))return true;detailPending.delete(k);return false;});for(const t of tiles){const key=`${t.z}/${t.x}/${t.y}`;if(detailStore.tiles.has(key)){const v=detailStore.tiles.get(key);detailStore.tiles.delete(key);detailStore.tiles.set(key,v);continue;}if(detailPending.has(key)||Date.now()-(detailFailures.get(key)||0)<60000)continue;detailPending.set(key,true);detailQueue.push(t);}pumpDetails();}

@@ -1,4 +1,4 @@
-import {exportMapImage} from './export-image.js';
+import {exportMapImage} from './export-image.js?v=r32';
 import {imageDimensions} from './export-settings.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
