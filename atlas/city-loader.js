@@ -1,4 +1,4 @@
-import {readArchiveJSON} from './project-startup.js?v=r30';
+import {readArchiveJSON} from './project-startup.js?v=r31';
 // Local drafts may be a single array; published archives are split by city.
 export async function loadCityArchive(url,fetcher=fetch){
  const read=path=>readArchiveJSON(path,fetcher);

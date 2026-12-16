@@ -1,4 +1,4 @@
-importScripts('vendor/d3.min.js','vendor/d3-geo-projection.min.js','core.js','terrain-style.js');
+importScripts('vendor/d3.min.js','vendor/d3-geo-projection.min.js','core.js','terrain-style.js?v=r31');
 let nightTexture=null,dem,custom=null,floodCache=new Map();
 const C=AtlasCore;
 function projection(c){let p;if(c.kind==='national')p=d3.geoAzimuthalEqualArea().rotate(c.rotation).clipAngle(179.9);else if(c.kind==='globe')p=d3.geoOrthographic().rotate(c.rotation).clipAngle(90);else if(c.kind==='north'||c.kind==='south')p=d3.geoStereographic().rotate([0,c.kind==='north'?-90:90]).clipAngle(90);else if(c.kind==='equirectangular')p=d3.geoEquirectangular().rotate([-11,0]);else p=d3.geoRobinson().rotate([-11,0]);return p.scale(c.scale).translate(c.translate);}
@@ -9,7 +9,7 @@ const T=AtlasTerrainStyle,COLORS=new Uint8ClampedArray(21001*3);for(let z=-12000
 onmessage=e=>{const m=e.data;if(m.type==='night-init'){nightTexture={width:m.width,height:m.height,data:new Uint8ClampedArray(m.buffer)};postMessage({type:'night-ready'});return;}if(m.type==='init'){dem=m.dem;floodCache.clear();postMessage({type:'ready'});return;}if(m.type==='custom'){custom=m.dem;return;}if(m.type!=='render'||!dem)return;
  try{
   const started=Date.now();
-  const p=projection(m.projection),w=m.width,h=m.height,buf=new Uint8ClampedArray(w*h*4),d=grid(m.mode),mask=m.flood?flood(m.mode,m.sea):null,base=m.flood?flood(m.mode,0):null,heights=new Float32Array(w*h);heights.fill(NaN);const cubic=m.quality==='export'&&m.projection.scale*Math.PI/180*360/d.width>2;
+  const p=projection(m.projection),w=m.width,h=m.height,buf=new Uint8ClampedArray(w*h*4),d=grid(m.mode),mask=m.flood?flood(m.mode,m.sea):null,base=m.flood?flood(m.mode,0):null,heights=new Float32Array(w*h);heights.fill(NaN);const cubic=['export','settled'].includes(m.quality)&&m.projection.scale*Math.PI/180*360/d.width>2;
   let customMask=null,customBase=null;
   if(custom&&m.flood&&m.view!=='nightlights'){const seeds=[];for(let y=0;y<custom.height;y++)for(let x=0;x<custom.width;x++){if(x!==0&&y!==0&&x!==custom.width-1&&y!==custom.height-1)continue;const lon=custom.bbox[0]+(x+.5)/custom.width*(custom.bbox[2]-custom.bbox[0]),lat=custom.bbox[3]-(y+.5)/custom.height*(custom.bbox[3]-custom.bbox[1]);const ix=Math.min(d.width-1,Math.floor((lon+180)/360*d.width)),iy=Math.min(d.height-1,Math.floor((90-lat)/180*d.height));if(base[iy*d.width+ix])seeds.push(y*custom.width+x);}
    customMask=C.connectedFlood(custom.values,custom.width,custom.height,m.sea,seeds,false);customBase=C.connectedFlood(custom.values,custom.width,custom.height,0,seeds,false);
@@ -26,9 +26,9 @@ onmessage=e=>{const m=e.data;if(m.type==='night-init'){nightTexture={width:m.wid
    if(m.view==='contours')buf.set(m.night?(z<0?[23,44,59,255]:[47,50,46,255]):(z<0?[210,231,241,255]:[247,246,234,255]),k);else{const ci=Math.max(0,Math.min(21000,Math.round(z)+12000))*3;buf[k]=COLORS[ci];buf[k+1]=COLORS[ci+1];buf[k+2]=COLORS[ci+2];buf[k+3]=255;}
    if(m.flood&&wet&&!was&&m.sea>0)buf.set([48,158,172,255],k);
   }
-  if(m.view==='terrain'){const ground=6371008.8/m.projection.scale;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*w+x,z=heights[j];if(!Number.isFinite(z))continue;const west=x>0&&Number.isFinite(heights[j-1])?heights[j-1]:z,east=x<w-1&&Number.isFinite(heights[j+1])?heights[j+1]:z,north=y>0&&Number.isFinite(heights[j-w])?heights[j-w]:z,south=y<h-1&&Number.isFinite(heights[j+w])?heights[j+w]:z;const shade=Math.max(.84,Math.min(1.08,1+(west-east+south-north)/(ground*.8+100)))*(m.night?.65:1),k=j*4;for(let c=0;c<3;c++)buf[k+c]*=shade;}}
+  if(m.view==='terrain'){const ground=6371008.8/m.projection.scale;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const j=y*w+x,z=heights[j];if(!Number.isFinite(z))continue;const west=x>0&&Number.isFinite(heights[j-1])?heights[j-1]:z,east=x<w-1&&Number.isFinite(heights[j+1])?heights[j+1]:z,north=y>0&&Number.isFinite(heights[j-w])?heights[j-w]:z,south=y<h-1&&Number.isFinite(heights[j+w])?heights[j+w]:z;const shade=Math.max(.92,Math.min(1.04,1+(west-east+south-north)/(ground*.8+100)))*(m.night?.65:1),k=j*4;for(let c=0;c<3;c++)buf[k+c]*=shade;}}
   if(m.view==='contours'){const step=m.interval||500;for(let y=1;y<h;y++)for(let x=1;x<w;x++){const j=y*w+x,z=heights[j];if(!Number.isFinite(z))continue;const b=Math.floor(z/step);if(Number.isFinite(heights[j-1])&&b!==Math.floor(heights[j-1]/step)||Number.isFinite(heights[j-w])&&b!==Math.floor(heights[j-w]/step)){const k=j*4;buf.set(z>=0?[150,132,96,255]:[140,172,169,255],k);}}}
-  postMessage({type:'rendered',id:m.id,key:m.key,elapsedMs:Date.now()-started,width:w,height:h,buffer:buf.buffer,transform:m.transform},[buf.buffer]);
+  postMessage({type:'rendered',id:m.id,key:m.key,quality:m.quality,elapsedMs:Date.now()-started,width:w,height:h,buffer:buf.buffer,transform:m.transform},[buf.buffer]);
  }catch(err){postMessage({type:'error',id:m.id,message:err.message});}
 };
 

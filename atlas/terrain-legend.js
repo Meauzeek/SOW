@@ -1,4 +1,4 @@
-import './terrain-style.js';
+import './terrain-style.js?v=r31';
 const T=globalThis.AtlasTerrainStyle;
 const scales=[{label:'海深 m',values:[0,-200,-1000,-3000,-6000,-11000],colors:[...T.sea].reverse()},{label:'高程 m',values:[0,1000,2000,3000,5000,6500,8850],colors:T.land}];
 const rgb=c=>`rgb(${c.join(',')})`;
