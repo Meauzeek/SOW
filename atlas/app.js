@@ -1,6 +1,6 @@
 import {loadScript} from './asset-loader.js?v=r31';
 import {loadInitialProject,readArchiveJSON,restorePublishedProject} from './project-startup.js?v=r31';
-import {terrainLegendHtml} from './terrain-legend.js?v=r32';
+import {terrainLegendHtml} from './terrain-legend.js?v=r33';
 import {lineLegendSvg} from './atlas-lines.js';
 import {markerLegend} from './city-markers.js';
 import {installRankings} from './rankings.js';
@@ -11,7 +11,7 @@ import {loadCityArchive} from './city-loader.js?v=r31';
 import {applySouthernCorrection,applyHeraldryPresets} from './project-corrections.js';
 import {persistence} from './persistence.js?v=r31';
 import {installExportPanel} from './export-panel.js?v=r32';
-import {WorldMap} from './map.js?v=r32';
+import {WorldMap} from './map.js?v=r33';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],C=window.AtlasCore,turf=window.turf;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const populationText=v=>v==null?'—':num(v/(v>=1e8?1e8:10000))+(v>=1e8?' 亿人':' 万人');
@@ -112,7 +112,7 @@ $('#search').oninput=renderList;$('#countriesTab').onclick=()=>{tab='countries';
 $('#zoomIn').onclick=()=>map.zoomBy(1.6);$('#zoomOut').onclick=()=>map.zoomBy(1/1.6);$('#resetView').onclick=()=>map.reset();$('#focusBtn').onclick=()=>{document.body.classList.toggle('focus');if(!document.body.classList.contains('focus'))document.body.classList.remove('hide-chrome');updateChrome();document.body.classList.remove('mobile-details');renderFloating();};$('#projection').onchange=e=>{if(map.view==='reference'){setView('political');}map.setProjection(e.target.value);updateGlobeUI();};
 function updateGlobeUI(){$('#globeToggle').textContent=map.kind==='globe'?'▱ 平面地图':'◎ 地球仪';$('#globeToggle').setAttribute('aria-pressed',map.kind==='globe');$('#projection').value=map.kind;}
 $('#globeToggle').onclick=()=>{if(map.view==='reference')setView('political');if(map.tool!=='select')setTool('select');map.setProjection(map.kind==='globe'?'robinson':'globe');updateGlobeUI();toast(map.kind==='globe'?'拖动球体旋转，滚轮缩放；点击目录可转到对应地区':'已切换平面地图');};
-function setView(view){$('.palette-control').hidden=view!=='political';const names={standard:['常规地图','道路与河流',''],political:['世界政区','', ''],terrain:['分层地形','', ''],contours:['等高线','', ''],nightlights:['夜景图','现实灯光 · 2016',''],reference:['原图对照','海平面 0 m','']};$$('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#viewTitle').innerHTML=names[view][0]+'<span>'+names[view][1]+'</span>';$('#viewSubtitle').textContent=names[view][2];map.setView(view);updateGlobeUI();updateSeaUI();if(map.countryScope)$('#viewTitle').textContent=map.countryScope.root.properties.name+'地图';
+function setView(view){$('#mapArea').dataset.view=view;$('.palette-control').hidden=view!=='political';const names={standard:['常规地图','道路与河流',''],political:['世界政区','', ''],terrain:['分层地形','', ''],contours:['等高线','', ''],nightlights:['夜景图','现实灯光 · 2016',''],reference:['原图对照','海平面 0 m','']};$$('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));$('#viewTitle').innerHTML=names[view][0]+'<span>'+names[view][1]+'</span>';$('#viewSubtitle').textContent=names[view][2];map.setView(view);updateGlobeUI();updateSeaUI();if(map.countryScope)$('#viewTitle').textContent=map.countryScope.root.properties.name+'地图';
  if(view==='reference'){$('#legend').innerHTML='<button id="reference1" style="font-size:9px;padding:5px">图1 · 国家与城市</button><button id="reference2" style="font-size:9px;padding:5px">图2 · 旧版参照</button>';$('#legend').style.pointerEvents='auto';$('#reference1').onclick=()=>{map.referenceIndex=0;map.draw();};$('#reference2').onclick=()=>{map.referenceIndex=1;map.draw();};}
  else if(view==='nightlights')$('#legend').innerHTML='NASA Black Marble · 2016 现实灯光参考';
  else if(view==='standard')$('#legend').innerHTML='浅蓝水域 · 米白陆地 · 主要道路 / 河流（概览）';

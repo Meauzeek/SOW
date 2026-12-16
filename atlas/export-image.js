@@ -1,5 +1,5 @@
 import {imageDimensions,cropLayout} from './export-settings.js';
-import {WorldMap} from './map.js?v=r32';
+import {WorldMap} from './map.js?v=r33';
 // Re-render vectors at the requested device scale. Never enlarge a screen capture.
 export async function exportMapImage(map,{width=3840,aspect='current',format='png',transparent=false,view=map.view,projection=map.kind,fitWorld=false,height:requestedHeight=2160,crop=null,labelMode='auto',labelIds=[],labelScale=1}={}){
  if(map.countryScope){projection='national';if(view==='reference')throw Error('本国地图请选择政区、地形或夜景模式');}
