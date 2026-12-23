@@ -1,4 +1,4 @@
-import {compressedResponse} from './asset-loader.js?v=r31';
+import {compressedResponse} from './asset-loader.js?v=r34';
 // Build a complete initial state before exposing it to editing or autosave.
 export const currentCorrections=['southern-territories-r16','detail-corrections-r17','heraldry-presets-r17','city-names-r18','japan-cities-r19','south-coast-cities-r20','kobe-r21','jiahe-r22','jiahe-media-r23','europe-polar-r24','story-links-r25','atlas-roles-r29'];
 export function emptyStartupDraft(p){return p?.version===1&&Array.isArray(p.territories)&&Array.isArray(p.cities)&&p.territories.length===0&&p.cities.length===0;}
@@ -15,8 +15,8 @@ export async function loadInitialProject({loadSaved,loadDefaults,backup,validate
 export async function readArchiveJSON(url,fetcher=fetch){
  let failure;
  for(let attempt=0;attempt<3;attempt++){
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
-  try{const r=await compressedResponse(url,fetcher,{signal:controller.signal,...(attempt?{cache:'reload'}:{})});if(!r.ok)throw Error(`档案请求失败（${r.status}）`);return await r.json();}
+  const controller=new AbortController();let timer;const onProgress=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),30000);};onProgress();
+  try{const r=await compressedResponse(url,fetcher,{signal:controller.signal,onProgress,...(attempt?{cache:'reload'}:{})});if(!r.ok)throw Error(`档案请求失败（${r.status}）`);return await r.json();}
   catch(error){failure=error;}finally{clearTimeout(timer);}
  }
  throw Error('无法读取 '+url+'：'+(failure?.name==='AbortError'?'连接超时':failure.message));

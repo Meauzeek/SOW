@@ -1,5 +1,5 @@
 import {loadScript} from './asset-loader.js?v=r31';
-import {loadInitialProject,readArchiveJSON,restorePublishedProject} from './project-startup.js?v=r31';
+import {loadInitialProject,readArchiveJSON,restorePublishedProject} from './project-startup.js?v=r34';
 import {terrainLegendHtml} from './terrain-legend.js?v=r33';
 import {lineLegendSvg} from './atlas-lines.js';
 import {markerLegend} from './city-markers.js';
@@ -11,7 +11,7 @@ import {loadCityArchive} from './city-loader.js?v=r31';
 import {applySouthernCorrection,applyHeraldryPresets} from './project-corrections.js';
 import {persistence} from './persistence.js?v=r31';
 import {installExportPanel} from './export-panel.js?v=r32';
-import {WorldMap} from './map.js?v=r33';
+import {WorldMap} from './map.js?v=r34';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],C=window.AtlasCore,turf=window.turf;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const populationText=v=>v==null?'—':num(v/(v>=1e8?1e8:10000))+(v>=1e8?' 亿人':' 万人');
@@ -125,7 +125,7 @@ $('#undoBtn').onclick=()=>{const prev=history.undo(state);if(prev){state=prev;ma
 $('#finishDraw').onclick=finishDraw;$('#cancelDraw').onclick=()=>setTool('select');$('#importBtn').onclick=importDialog;$('#exportBtn').onclick=async()=>{try{toast('正在打包完整项目及图片…');download('随星录-世界图志-'+new Date().toISOString().slice(0,10)+'.json',await portableProject(state));toast('已导出完整项目');}catch(e){toast(e.message);}};$('#fileInput').onchange=e=>handleFile(e.target.files[0]);$('#demInput').onchange=e=>importDem(e.target.files[0]);$('#helpBtn').onclick=helpDialog;$('#dataBtn').onclick=dataDialog;
 document.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||$('#modal').open)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();(e.shiftKey?$('#redoBtn'):$('#undoBtn')).click();return;}if(e.key==='/'){e.preventDefault();$('#search').focus();}if(e.key==='Escape'){clearSelection();setTool('select');document.body.classList.remove('mobile-details');}if(e.key==='Enter'&&map.tool==='draw')finishDraw();if(e.key==='Backspace'&&map.tool==='draw'){e.preventDefault();map.drawPoints.pop();map.draw();}const tools={v:'select',e:'vertices',d:'draw',a:'assign',c:'city'};if(tools[e.key.toLowerCase()])setTool(tools[e.key.toLowerCase()]);});
 function loadingControls(loading){for(const id of ['editModeBtn','exportBtn','importBtn','editorSave','retryLoad','restoreDefaultBtn','loadRestoreBtn'])$('#'+id).disabled=loading;}
-async function start(){loadCompleted=false;clearTimeout(saveTimer);loadingControls(true);$('#loadNotice').hidden=false;$('#loadNoticeText').textContent='正在加载世界档案…';try{
+async function start(){loadCompleted=false;clearTimeout(saveTimer);loadingControls(true);$('#loadNotice').hidden=false;$('#loadNoticeText').textContent='正在读取国界与城市…';try{
  const result=await loadInitialProject({loadSaved:()=>persistence.load(),loadDefaults:loadPublishedArchive,backup:p=>persistence.backup(p),validate:C.validateProject,initial:state});
  const saved=result.saved;state=result.project;
  fetch('data/gazetteer.json').then(r=>r.json()).then(gaz=>gazetteer=gaz).catch(()=>{});
@@ -146,7 +146,7 @@ async function start(){loadCompleted=false;clearTimeout(saveTimer);loadingContro
 
  }catch(e){loadCompleted=false;loadingControls(true);$('#retryLoad').disabled=false;$('#restoreDefaultBtn').disabled=false;$('#loadRestoreBtn').disabled=false;$('#loadNotice').hidden=false;$('#loadNoticeText').textContent='载入失败：'+e.message;toast('载入失败：'+e.message);status('载入失败：'+e.message);$('#saveStatus').textContent='● 尚未载入';console.error(e);}}
 $('#retryLoad').onclick=()=>start();
-async function loadPublishedArchive(){const [territories,cities]=await Promise.all([readArchiveJSON('data/territories.geojson'),loadCityArchive('data/cities.json')]);return {territories:territories.features,cities};}
+async function loadPublishedArchive(){const [territories,cities]=await Promise.all([readArchiveJSON('data/territories.geojson'),(async()=>{if(typeof __ATLAS_CITIES__!=='undefined')return JSON.parse(__ATLAS_CITIES__);return loadCityArchive('data/cities.json');})()]);return {territories:territories.features,cities};}
 async function restoreDefaultsDialog(){
  openModal('恢复默认',`<p>恢复网站发布的国家疆域、城市和显示设置。当前项目会先备份，恢复后可以下载备份重新导入。</p><p>当前：${state.territories.length} 个国家／地区，${state.cities.length} 座城市。</p><div class="modal-footer"><button type="button" id="downloadRecovery" hidden>下载恢复前备份</button><button type="button" id="confirmRestore" class="dark">恢复发布底稿</button></div><p id="restoreMessage" role="status"></p>`,null,false);
  const backupButton=$('#downloadRecovery'),message=$('#restoreMessage'),button=$('#confirmRestore');
@@ -189,6 +189,7 @@ $('.marker-key').innerHTML=markerLegend()+lineLegendSvg();
 $('#populationLegend').innerHTML='<span>城市人口规模</span>'+C.CITY_CLASSES.map(c=>`<span><i style="width:${c.radius*2}px;height:${c.radius*2}px"></i>${c.range}</span>`).join('');
 $('#layerWater').onchange=e=>transaction('切换重要水系',()=>{state.showWater=e.target.checked;});
 $('#showCountryNames').onchange=e=>transaction('切换国名总开关',()=>{state.showCountryNames=e.target.checked;});
+window.__atlasStarted=true;
 start();
 
 installExportPanel(map,openModal,closeModal);

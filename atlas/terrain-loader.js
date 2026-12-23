@@ -1,10 +1,10 @@
-import {compressedResponse} from './asset-loader.js?v=r31';
+import {compressedResponse} from './asset-loader.js?v=r34';
 // Retry interrupted downloads and reject truncated DEM buffers before rendering.
 export async function fetchTerrain(url,decode,fetcher=fetch){
  let failure;
  for(let attempt=0;attempt<3;attempt++){
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
-  try{const response=await compressedResponse(url,fetcher,{signal:controller.signal,...(attempt?{cache:'reload'}:{})});if(!response.ok)throw Error(`HTTP ${response.status}`);return await decode(response);}
+  const controller=new AbortController();let timer;const onProgress=()=>{clearTimeout(timer);timer=setTimeout(()=>controller.abort(),60000);};onProgress();
+  try{const response=await compressedResponse(url,fetcher,{signal:controller.signal,onProgress,...(attempt?{cache:'reload'}:{})});if(!response.ok)throw Error(`HTTP ${response.status}`);return await decode(response);}
   catch(error){failure=error;if(attempt<2)await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)));}
   finally{clearTimeout(timer);}
  }
