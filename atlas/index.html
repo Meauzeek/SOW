@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data/logo-black.png"><link rel="preload" as="fetch" href="data/territories.geojson.gz" crossorigin><link rel="preload" as="script" href="atlas-r34.js"><title>随星录 · 世界图志 ATLAS</title><link rel="stylesheet" href="atlas-r34.css" onerror="for(const file of ['style','qualithm','ming-font','theme','profile','rankings','interface']){const l=document.createElement('link');l.rel='stylesheet';l.href=file+'.css?v=r34';document.head.append(l);}"><style>#mapArea[data-overview="true"]:is([data-view="terrain"],[data-view="contours"],[data-view="nightlights"]) #viewTitle::after {content:"  0.4° 预览";font:500 12px sans-serif;white-space:nowrap;opacity:.82}</style></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data/logo-black.png"><link rel="preload" as="fetch" href="data/territories.geojson.gz" crossorigin><link rel="preload" as="script" href="atlas-r34.js?v=r35"><title>随星录 · 世界图志 ATLAS</title><link rel="stylesheet" href="atlas-r34.css" onerror="for(const file of ['style','qualithm','ming-font','theme','profile','rankings','interface']){const l=document.createElement('link');l.rel='stylesheet';l.href=file+'.css?v=r34';document.head.append(l);}"><style>#mapArea[data-overview="true"]:is([data-view="terrain"],[data-view="contours"],[data-view="nightlights"]) #viewTitle::after {content:"  0.4° 预览";font:500 12px sans-serif;white-space:nowrap;opacity:.82}</style></head>
 <body>
 <header class="topbar">
  <a class="brand" href="./" aria-label="随星录世界图志"><span class="logo-crop"><img class="logo-light" src="data/SOW-lockup-black.svg" alt="随星录"><img class="logo-dark" src="data/SOW-lockup-white-reversed-shading.svg" alt="随星录"></span></a>
@@ -58,7 +58,7 @@
 <input id="fileInput" type="file" accept=".json,.geojson,.topojson" hidden><input id="demInput" type="file" accept=".tif,.tiff" hidden>
 <script>
 const atlasEntry=document.createElement('script');
-atlasEntry.src='atlas-r34.js';
+atlasEntry.src='atlas-r34.js?v=r35';
 const retry=document.getElementById('retryLoad'),notice=document.getElementById('loadNoticeText');
 retry.onclick=()=>location.reload();
 function showBootIssue(){if(!window.__atlasStarted){notice.textContent='地图组件尚未载入，可重试。';retry.disabled=false;}}
@@ -68,7 +68,7 @@ atlasEntry.onerror=async()=>{
   for(const src of ['vendor/d3.min.js','vendor/d3-geo-projection.min.js','vendor/topojson-client.min.js','vendor/turf.min.js','core.js','romanization.js']){
    await new Promise((ok,fail)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=fail;document.head.append(s);});
   }
-  await import('./app.js?v=r34');
+  await import('./app.js?v=r35');
  }catch(e){console.error(e);showBootIssue();}
 };
 document.head.append(atlasEntry);
